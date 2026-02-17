@@ -24,11 +24,10 @@ enum TokenType {
 typedef struct Token {
     enum TokenType type;
     int line;
-    union {
-        double  number;
-        char    *string;
-        char    *lexeme;
-    } data;
+    double  number;
+    char    *string;
+    char    *lexeme;
+    
     /*
     char lexeme[LEXEME_MAX_LENGTH];
     char literal[LEXEME_MAX_LENGTH];
@@ -37,12 +36,12 @@ typedef struct Token {
 } Token;
 
 typedef struct TokenList {
-    Token *items;
+    Token **items;
     int capacity;
     int size;
 } TokenList;
 
-Token new_token(enum TokenType type, int line, double number, char *string);
+Token* new_token(enum TokenType type, int line, double number, char *string);
 const char* token_type_to_string(enum TokenType type);
-const char* token_to_string(Token token);
-void token_list_append(TokenList *list, Token token);
+const char* token_to_string(Token *token);
+void token_list_append(TokenList *list, Token *token);

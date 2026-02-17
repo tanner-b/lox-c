@@ -58,39 +58,43 @@ const char* token_type_to_string(enum TokenType type) {
     }
 }
 
-Token new_token(enum TokenType type, int line, double number, char *string) {
+Token* new_token(enum TokenType type, int line, double number, char *string) {
+    Token *token = calloc(1, sizeof(Token));
     switch (type)
     {
     case TK_STRING:
-        return (Token){type, line, .data.string=string};
+        *token = (Token){type, line, .number=0, .string=string};
+        return token;
         break;
 
     case TK_NUMBER:
-        return (Token){type, line, .data.number=number};
+        *token = (Token){type, line, .number=number, .string=""};
+        return token;
         break;
     
     default:
-        return (Token){type, line, .data.number=0}; 
+        *token = (Token){type, line, .number=0, .string=""}; 
+        return token;
         break;
     }
 }
 
-const char* token_to_string(Token token) {
+const char* token_to_string(Token *token) {
     char *string = malloc(sizeof(char) * 256);
-    sprintf(string, "%s %s %s", token_type_to_string(token.type), "token.lexeme", "token.literal");
+    sprintf(string, "%s %s %s", token_type_to_string(token->type), "token.lexeme", "token.literal");
     return string;
 }
 
-void token_list_append(TokenList *list, Token token) {
+void token_list_append(TokenList *list, Token *token) {
     list->items[list->size] = token;
     list->size++;
 
     if (list->size + 1 > list->capacity) {
-        Token *temp_mem = malloc(sizeof(Token)*list->capacity*2);
+        Token *temp_mem = malloc(sizeof(Token*)*list->capacity*2);
         printf("[DEBUG] Realloc list to capacity: %d\n", list->capacity*2);
-        memcpy(temp_mem, list->items, sizeof(Token)*list->capacity);
+        memcpy(temp_mem, list->items, sizeof(Token*)*list->capacity);
         free(list->items);
-        list->items = temp_mem;
+        list->items = &temp_mem;
         list->capacity *= 2;
     }
 }

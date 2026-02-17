@@ -6,6 +6,16 @@
 #include "lexer.h"
 #include "token.h"
 
+bool is_digit(char c) {
+    return c >= '0' && c <= '9';
+}
+
+bool is_alpha(char c) {
+    return (c >= 'a' && c <= 'z') ||
+           (c >= 'A' && c <= 'Z') ||
+           c == '_';
+}
+
 void lexer_init(Lexer *lexer, const char *source_code) {
     lexer->start = 0;
     lexer->current = 0;
@@ -48,7 +58,7 @@ void lexer_parse(Lexer *lexer) {
         case '*': token_list_append(&token_list, new_token(TK_STAR,         lexer->line, 0, NULL)); break;
         
         // Operators
-        Token t;
+        Token *t;
         case '!':
             t = lexer_match(lexer, '=', source_code) ? new_token(TK_BANG_EQUAL, lexer->line, 0, NULL) : new_token(TK_BANG, lexer->line, 0, NULL);
             token_list_append(&token_list, t);
@@ -101,7 +111,7 @@ void lexer_parse(Lexer *lexer) {
             }
 
             // We consumed the other "
-            char *string = malloc(sizeof(char) * LEXEME_MAX_LENGTH);
+            char *string = calloc(LEXEME_MAX_LENGTH, sizeof(char));
             strncpy(string, &source_code[lexer->start], lexer->current - lexer->start - 1);
             token_list_append(&token_list, new_token(TK_STRING, lexer->line, 0, string));
             break;
@@ -109,21 +119,49 @@ void lexer_parse(Lexer *lexer) {
         case '\n': 
             lexer->line++; 
             break;
+
         default:
+            if (is_digit(c)) {
+                lexer->current--;
+                lexer->start = lexer->current; 
+                while (is_digit(source_code[lexer->current]) && (lexer->current < lexer->source_code_length)) {
+                    lexer->current++;
+                }
+                
+                // If fractional, consume the next integral part
+                if (lexer_match(lexer, '.', source_code)) {
+                    if (!is_digit(source_code[lexer->current])) {
+                        // error, number ends with '.'
+                        printf("Number missing fractional part on line %d\n", lexer->line);
+                        exit(EXIT_FAILURE);
+                    }
+                    while (is_digit(source_code[lexer->current]) && (lexer->current < lexer->source_code_length)) {
+                        lexer->current++;
+                    }
+                } else {
+                    lexer->current--;
+                }
+
+                char *string = calloc(LEXEME_MAX_LENGTH, sizeof(char));
+                strncpy(string, &source_code[lexer->start], lexer->current - lexer->start);
+                double value = atof(string);
+                token_list_append(&token_list, new_token(TK_NUMBER, lexer->line, value, NULL));
+
+            }
             //printf("Unexpected character: '%c' on line %d\n", c, lexer->line);
             //exit(EXIT_FAILURE);
             break;
-        }
+        }       
     }
     token_list_append(&token_list, new_token(TK_EOF, lexer->line, 0, NULL));
 
     // DEBUG PRINT TOKENS
     printf("\n");
-    printf("[Line] [Token]          | [ Union Literal ]\n");
+    printf("[Line] [Token]          | Num      | String\n");
     printf("-------------------------------------------\n");
     for (int i = 0; i<token_list.size; i++) {
-        Token token = token_list.items[i];
-        printf("[%4d] %-16s | %08.2f | %s\n", token.line, token_type_to_string(token.type), token.data.number, token.data.string);
+        Token *token = token_list.items[i];
+        printf("[%4d] %-16s | %08.2f | %s\n", token->line, token_type_to_string(token->type), token->number, token->string);
     }
     printf("-------------------------------------------\n\n");
     printf("%s\n\n", source_code);
