@@ -1,6 +1,6 @@
 CC := gcc
 CFLAGS := -g -Wall -Wextra -Wpedantic -Wswitch -std=c11
-TARGET := jlox
+TARGET := clox
 SRCS := main.c token.c lexer.c
 OBJS := $(SRCS:.c=.o)
 
