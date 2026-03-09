@@ -1,12 +1,12 @@
 CC := gcc
-CFLAGS := -Wall -Wextra -Wpedantic -Wswitch -std=c11
+CFLAGS := -g -Wall -Wextra -Wpedantic -Wswitch -std=c11
 TARGET := jlox
 SRCS := main.c token.c lexer.c
 OBJS := $(SRCS:.c=.o)
 
 .PHONY: build clean
 
-build: $(TARGET)
+build: clean $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $^
